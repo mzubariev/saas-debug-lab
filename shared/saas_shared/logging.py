@@ -44,10 +44,13 @@ import socket
 import sys
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 import structlog
 from structlog.typing import EventDict
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
 
 _traceparent_ctx: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "saas_shared_log_traceparent", default=None
@@ -267,7 +270,7 @@ def setup_logging(*, service_name: str, log_level: str = "INFO") -> None:
     )
 
 
-def install_request_context_middleware(app: object) -> None:
+def install_request_context_middleware(app: FastAPI) -> None:
     """Bind ``request_id`` for each HTTP request (``X-Request-ID`` / ``X-Correlation-ID`` or generated).
 
     Starlette is imported lazily so workers without FastAPI do not need it on ``import saas_shared.logging``.
@@ -314,7 +317,7 @@ def install_request_context_middleware(app: object) -> None:
     app.add_middleware(RequestContextMiddleware)
 
 
-def install_unhandled_exception_middleware(app: object) -> None:
+def install_unhandled_exception_middleware(app: FastAPI) -> None:
     """Catch unhandled exceptions before FastAPI's plain-text ``ServerErrorMiddleware``.
 
     Without this, any exception that escapes a route handler is logged by uvicorn as
