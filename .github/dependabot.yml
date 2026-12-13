@@ -4,6 +4,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Majors open outside the groups below. Review those by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
     groups:
       # init and analyze must stay on one version. A split major fails CodeQL.
       codeql:
@@ -24,8 +29,14 @@ updates:
       - "/shared"
     schedule:
       interval: "weekly"
-    # 2.1 drops SQLAlchemyInstrumentor (BUG-10). Patch updates inside 2.0 still apply.
+    # Majors open outside the group below and are ignored. Review those by hand.
+    # sentry-sdk 3.0 removes push_scope and continue_trace(op, name). The
+    # notification worker then crashes, so mail never leaves and integration fails.
+    # sqlalchemy 2.1 drops SQLAlchemyInstrumentor (BUG-10). Patch updates inside 2.0 still apply.
     ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
       - dependency-name: "sqlalchemy"
         update-types:
           - "version-update:semver-minor"
@@ -42,9 +53,13 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    # Majors open outside the groups below. Review those by hand.
     # 0.300+ and resources/sdk 3 need @opentelemetry/api 1.10.
     # sdk-trace 2.x needs api <1.10. One tree cannot install both.
     ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
       - dependency-name: "@opentelemetry/exporter-trace-otlp-http"
         versions: [">=0.300.0"]
       - dependency-name: "@opentelemetry/instrumentation"
@@ -89,6 +104,11 @@ updates:
       - "/workers/scheduler-worker"
     schedule:
       interval: "weekly"
+    # Majors open outside the group below. Review those by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
     groups:
       minor-and-patch:
         patterns:
