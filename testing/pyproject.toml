@@ -143,6 +143,9 @@ scheduler-worker = [
     "prometheus-client",
     "saas-shared[services]",
 ]
+dev = [
+    "pre-commit>=4.7.0",
+]
 
 [tool.uv]
 package = true
