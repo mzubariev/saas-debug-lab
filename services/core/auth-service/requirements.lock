@@ -23,9 +23,7 @@ cffi==2.1.1
 click==8.5.0
     # via uvicorn
 fastapi==0.166.0
-    # via
-    #   saas-shared
-    #   sentry-sdk
+    # via saas-shared
 googleapis-common-protos==1.75.5
     # via opentelemetry-exporter-otlp-proto-grpc
 greenlet==3.5.6
@@ -127,7 +125,7 @@ pyyaml==6.0.3
     # via uvicorn
 redis==8.2.0
     # via saas-shared
-sentry-sdk==2.74.0
+sentry-sdk==3.0.2
 sqlalchemy==2.0.59
     # via saas-shared
 starlette==1.7.0
