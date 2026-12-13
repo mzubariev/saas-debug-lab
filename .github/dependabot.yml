@@ -1,14 +1,20 @@
+# Version updates run monthly. Each ecosystem may have 2 open pull requests.
+# A 7-day cooldown skips versions that just shipped.
+# Minor and patch updates are grouped. Majors stay ungrouped for a manual review.
+# Security updates are enabled separately from this schedule.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-    # Majors open outside the groups below. Review those by hand.
-    ignore:
-      - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
     groups:
       # init and analyze must stay on one version. A split major fails CodeQL.
       codeql:
@@ -28,15 +34,16 @@ updates:
       - "/testing"
       - "/shared"
     schedule:
-      interval: "weekly"
-    # Majors open outside the group below and are ignored. Review those by hand.
-    # sentry-sdk 3.0 removes push_scope and continue_trace(op, name). The
-    # notification worker then crashes, so mail never leaves and integration fails.
-    # sqlalchemy 2.1 drops SQLAlchemyInstrumentor (BUG-10). Patch updates inside 2.0 still apply.
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
+    # 2.1 drops SQLAlchemyInstrumentor (BUG-10). Patch updates inside 2.0 still apply.
     ignore:
-      - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"
       - dependency-name: "sqlalchemy"
         update-types:
           - "version-update:semver-minor"
@@ -52,14 +59,17 @@ updates:
   - package-ecosystem: "npm"
     directory: "/frontend"
     schedule:
-      interval: "weekly"
-    # Majors open outside the groups below. Review those by hand.
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
     # 0.300+ and resources/sdk 3 need @opentelemetry/api 1.10.
     # sdk-trace 2.x needs api <1.10. One tree cannot install both.
     ignore:
-      - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"
       - dependency-name: "@opentelemetry/exporter-trace-otlp-http"
         versions: [">=0.300.0"]
       - dependency-name: "@opentelemetry/instrumentation"
@@ -103,12 +113,20 @@ updates:
       - "/workers/notification-worker"
       - "/workers/scheduler-worker"
     schedule:
-      interval: "weekly"
-    # Majors open outside the group below. Review those by hand.
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
+    # Stay on the CI Python (3.14). Image minor and major bumps are reviewed by hand.
     ignore:
-      - dependency-name: "*"
+      - dependency-name: "python"
         update-types:
           - "version-update:semver-major"
+          - "version-update:semver-minor"
     groups:
       minor-and-patch:
         patterns:
