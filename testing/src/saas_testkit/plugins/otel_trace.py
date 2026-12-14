@@ -13,7 +13,7 @@ from typing import cast
 import pytest
 from xdist.workermanage import WorkerController  # pyright: ignore[reportMissingTypeStubs]
 
-from saas_testkit.reporting import remember_trace_id
+from saas_testkit.plugins.reporting import remember_trace_id
 
 _ENDPOINT = os.environ.get("TRACING_ENDPOINT", "").strip() or "http://127.0.0.1:4319"
 _SERVICE = "saas-testkit"
