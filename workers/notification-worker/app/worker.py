@@ -35,19 +35,16 @@ logger = structlog.get_logger()
 
 def _build_message(event: dict) -> MIMEMultipart:
     task_id = event.get("id", "unknown")
-    title   = event.get("title", "Untitled")
-    status  = event.get("status", "created")
+    title = event.get("title", "Untitled")
+    status = event.get("status", "created")
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = f"[SaaS Debug Lab] Task created: {title}"
-    msg["From"]    = settings.email_from
-    msg["To"]      = settings.email_to
+    msg["From"] = settings.email_from
+    msg["To"] = settings.email_to
 
     plain = (
-        f"A new task has been created.\n\n"
-        f"Title:  {title}\n"
-        f"ID:     {task_id}\n"
-        f"Status: {status}\n"
+        f"A new task has been created.\n\nTitle:  {title}\nID:     {task_id}\nStatus: {status}\n"
     )
     html = (
         "<html><body>"
@@ -68,9 +65,9 @@ def _build_message(event: dict) -> MIMEMultipart:
 async def _send_email(msg: MIMEMultipart) -> None:
     """Deliver the message via SMTP. Raises on any transport error."""
     smtp_kwargs: dict = {
-        "hostname":  settings.smtp_host,
-        "port":      settings.smtp_port,
-        "use_tls":   settings.smtp_use_tls,
+        "hostname": settings.smtp_host,
+        "port": settings.smtp_port,
+        "use_tls": settings.smtp_use_tls,
         "start_tls": settings.smtp_use_starttls,
     }
 
@@ -83,8 +80,8 @@ async def _send_email(msg: MIMEMultipart) -> None:
 
 async def handle_event(event: dict) -> None:
     task_id = event.get("id")
-    title   = event.get("title")
-    msg     = _build_message(event)
+    title = event.get("title")
+    msg = _build_message(event)
 
     t0 = time.perf_counter()
     try:
@@ -115,12 +112,12 @@ async def handle_event(event: dict) -> None:
             error=str(exc),
         )
         with sentry_sdk.push_scope() as scope:
-            scope.set_tag("task_id",    task_id or "unknown")
+            scope.set_tag("task_id", task_id or "unknown")
             scope.set_tag("error_type", "smtp_protocol")
-            scope.set_extra("task_title",  title)
-            scope.set_extra("smtp_host",   settings.smtp_host)
-            scope.set_extra("smtp_port",   settings.smtp_port)
-            scope.set_extra("recipient",   settings.email_to)
+            scope.set_extra("task_title", title)
+            scope.set_extra("smtp_host", settings.smtp_host)
+            scope.set_extra("smtp_port", settings.smtp_port)
+            scope.set_extra("recipient", settings.email_to)
             sentry_sdk.capture_exception(exc)
 
     except OSError as exc:
@@ -136,12 +133,12 @@ async def handle_event(event: dict) -> None:
             error=str(exc),
         )
         with sentry_sdk.push_scope() as scope:
-            scope.set_tag("task_id",    task_id or "unknown")
+            scope.set_tag("task_id", task_id or "unknown")
             scope.set_tag("error_type", "smtp_connection")
-            scope.set_extra("task_title",  title)
-            scope.set_extra("smtp_host",   settings.smtp_host)
-            scope.set_extra("smtp_port",   settings.smtp_port)
-            scope.set_extra("recipient",   settings.email_to)
+            scope.set_extra("task_title", title)
+            scope.set_extra("smtp_host", settings.smtp_host)
+            scope.set_extra("smtp_port", settings.smtp_port)
+            scope.set_extra("recipient", settings.email_to)
             sentry_sdk.capture_exception(exc)
 
 
@@ -232,7 +229,9 @@ async def consume() -> None:
             tid = otel_trace_id()
             _exemplar = {"trace_id": tid} if tid else None
             if _exemplar:
-                kafka_processing_duration_seconds.labels(topic=msg.topic).observe(elapsed, _exemplar)
+                kafka_processing_duration_seconds.labels(topic=msg.topic).observe(
+                    elapsed, _exemplar
+                )
             else:
                 kafka_processing_duration_seconds.labels(topic=msg.topic).observe(elapsed)
     finally:

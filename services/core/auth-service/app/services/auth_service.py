@@ -44,10 +44,14 @@ class AuthService:
             return jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
         except jwt.ExpiredSignatureError as exc:
             logger.info("token_expired")
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired") from exc
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired"
+            ) from exc
         except jwt.InvalidTokenError as exc:
             logger.warning("token_invalid", error=str(exc))
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid token: {exc}") from exc
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid token: {exc}"
+            ) from exc
 
     async def login(self, username: str, password: str) -> TokenResponse:
         key = _user_key(username)
@@ -70,7 +74,9 @@ class AuthService:
                     message=f"Login failed: unknown user '{username}'",
                     level="warning",
                 )
-                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
+                )
 
             hashed_password = user.hashed_password
             role = user.role
@@ -83,13 +89,19 @@ class AuthService:
                 message=f"Login failed: wrong password for '{username}'",
                 level="warning",
             )
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
+            )
 
         if user is not None:
             await cache_set(
                 self._redis,
                 key,
-                {"username": user.username, "hashed_password": user.hashed_password, "role": user.role},
+                {
+                    "username": user.username,
+                    "hashed_password": user.hashed_password,
+                    "role": user.role,
+                },
                 ttl=_USER_CACHE_TTL,
             )
 

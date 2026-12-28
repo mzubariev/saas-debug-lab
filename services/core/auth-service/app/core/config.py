@@ -3,7 +3,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-
     service_name: str = "auth-service"
     jwt_secret: str
     token_expire_minutes: int = 30

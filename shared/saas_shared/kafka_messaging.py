@@ -1,4 +1,5 @@
 """Semantic Kafka spans for OpenTelemetry."""
+
 from __future__ import annotations
 
 from contextlib import asynccontextmanager, contextmanager
@@ -71,5 +72,3 @@ def kafka_consume_span(
                 },
             ):
                 yield
-
-

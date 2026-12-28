@@ -39,10 +39,7 @@ def cleanup() -> dict:
     try:
         with Session(get_sync_engine(settings.postgres_dsn)) as db:
             result = db.execute(
-                text(
-                    "DELETE FROM tasks "
-                    "WHERE status = 'completed' AND updated_at < :cutoff"
-                ),
+                text("DELETE FROM tasks WHERE status = 'completed' AND updated_at < :cutoff"),
                 {"cutoff": cutoff},
             )
             db.commit()
@@ -53,7 +50,7 @@ def cleanup() -> dict:
             "cleanup_failed",
             error=str(exc),
             cutoff=cutoff.isoformat(),
-            older_than_minutes=settings.cleanup_completed_tasks_minutes
+            older_than_minutes=settings.cleanup_completed_tasks_minutes,
         )
         sentry_sdk.set_tag("task", "cleanup_old_tasks")
         sentry_sdk.set_extra("cutoff_iso", cutoff.isoformat())

@@ -76,7 +76,7 @@ def parse_envelope_message(data: Any) -> tuple[str, dict[str, Any], str | None]:
     elif isinstance(data, (bytes, bytearray)):
         try:
             parsed = json.loads(data.decode("utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except json.JSONDecodeError, UnicodeDecodeError:
             return "unknown", {}, None
     elif isinstance(data, str):
         try:

@@ -26,9 +26,7 @@ from ..core.config import settings
 
 logger = structlog.get_logger()
 
-_TOPIC_EVENT_TYPE: dict[str, str] = {
-    "webhook_dlq": "webhook.dlq"
-}
+_TOPIC_EVENT_TYPE: dict[str, str] = {"webhook_dlq": "webhook.dlq"}
 
 _TARGET = settings.webhook_url  # constant label value — set once at import time
 
@@ -87,9 +85,7 @@ async def deliver(
                 elapsed = time.perf_counter() - t0
                 _obs = webhook_delivery_duration_seconds.labels(status="success")
                 _obs.observe(elapsed, _exemplar) if _exemplar else _obs.observe(elapsed)
-                webhook_requests_total.labels(
-                    status="success", reason="", target=_TARGET
-                ).inc()
+                webhook_requests_total.labels(status="success", reason="", target=_TARGET).inc()
 
                 logger.info(
                     "webhook_sent",
@@ -124,9 +120,7 @@ async def deliver(
                 reason = "5xx"
                 _obs = webhook_delivery_duration_seconds.labels(status="5xx")
                 _obs.observe(elapsed, _exemplar) if _exemplar else _obs.observe(elapsed)
-                webhook_requests_total.labels(
-                    status="fail", reason=reason, target=_TARGET
-                ).inc()
+                webhook_requests_total.labels(status="fail", reason=reason, target=_TARGET).inc()
                 logger.warning(
                     "webhook_attempt_failed",
                     task_id=payload.get("id"),
@@ -146,9 +140,7 @@ async def deliver(
                 reason = _webhook_reason(exc)  # "timeout" or "network"
                 _obs = webhook_delivery_duration_seconds.labels(status=reason)
                 _obs.observe(elapsed, _exemplar) if _exemplar else _obs.observe(elapsed)
-                webhook_requests_total.labels(
-                    status="fail", reason=reason, target=_TARGET
-                ).inc()
+                webhook_requests_total.labels(status="fail", reason=reason, target=_TARGET).inc()
                 logger.warning(
                     "webhook_attempt_failed",
                     task_id=payload.get("id"),

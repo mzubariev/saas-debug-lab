@@ -35,6 +35,7 @@ Optional when available (contextvars / OTEL):
 Application code should use only ``structlog.get_logger()`` — never ``print(json.dumps(...))``
 for operational logs.
 """
+
 from __future__ import annotations
 
 import contextvars
@@ -97,11 +98,7 @@ def _parse_trace_id_from_traceparent(value: str) -> str | None:
 
 
 def _resolve_hostname() -> str:
-    return (
-        os.environ.get("SERVER_NAME")
-        or os.environ.get("HOSTNAME")
-        or socket.gethostname()
-    )
+    return os.environ.get("SERVER_NAME") or os.environ.get("HOSTNAME") or socket.gethostname()
 
 
 def _add_hostname() -> Callable[..., EventDict]:
@@ -385,7 +382,9 @@ def install_unhandled_exception_middleware(app: FastAPI) -> None:
                 "event.name": "unhandled_exception",
                 "path": str(request.url.path),
                 "method": request.method,
-                "exception": ("...(truncated)\n" + raw_tb[-_MAX_EXCEPTION_CHARS:]) if truncated else raw_tb,
+                "exception": ("...(truncated)\n" + raw_tb[-_MAX_EXCEPTION_CHARS:])
+                if truncated
+                else raw_tb,
                 "log_source": "app",
             }
             if truncated:

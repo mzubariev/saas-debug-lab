@@ -43,6 +43,7 @@ setup_sentry_fastapi(
     app=app,
 )
 
+
 # The frontend Vite dev server runs on port 5173 (a different origin from the
 # Nginx port 80 that the API lives behind).  CORS headers are required for the
 # browser to attach sentry-trace / baggage to cross-origin fetch() calls.
@@ -65,7 +66,7 @@ app.add_middleware(
     allow_origins=_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],           # must include sentry-trace and baggage
+    allow_headers=["*"],  # must include sentry-trace and baggage
     expose_headers=["*"],
 )
 

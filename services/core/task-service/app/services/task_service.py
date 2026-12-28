@@ -18,7 +18,7 @@ from ..infrastructure.messaging.producer import publish_event
 
 logger = structlog.get_logger()
 
-_CACHE_TTL_LIST = 60    # seconds
+_CACHE_TTL_LIST = 60  # seconds
 _CACHE_TTL_SINGLE = 120  # seconds
 _LIST_KEY = "tasks:list"
 
@@ -133,9 +133,7 @@ class TaskService:
         await cache_delete(self._redis, _LIST_KEY, _task_key(task_id))
 
         tasks_total.labels(status="in_progress").inc()
-        task_processing_duration_seconds.labels(operation="start").observe(
-            time.perf_counter() - t0
-        )
+        task_processing_duration_seconds.labels(operation="start").observe(time.perf_counter() - t0)
         logger.info("task_started", task_id=str(task.id))
         return task
 

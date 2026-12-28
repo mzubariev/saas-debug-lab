@@ -5,7 +5,10 @@ import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import Response
 
-from saas_shared.prometheus_metrics import downstream_request_duration_seconds, downstream_requests_total
+from saas_shared.prometheus_metrics import (
+    downstream_request_duration_seconds,
+    downstream_requests_total,
+)
 
 from ...core.config import settings
 from ...dependencies import HttpClient, verify_token
@@ -24,7 +27,9 @@ logger = structlog.get_logger()
 # - "traceparent" / "tracestate": do not forward the browser's values. The gateway's
 #   active OTEL span is the correct parent; HTTPXClientInstrumentor injects fresh W3C
 #   headers on each outbound call so downstreams see gateway → service (not browser → service).
-_EXCLUDED_PROXY_HEADERS = frozenset({"host", "sentry-trace", "baggage", "traceparent", "tracestate"})
+_EXCLUDED_PROXY_HEADERS = frozenset(
+    {"host", "sentry-trace", "baggage", "traceparent", "tracestate"}
+)
 
 # Map downstream base URL prefix → stable service label for Prometheus.
 _SERVICE_LABELS: dict[str, str] = {
@@ -45,11 +50,7 @@ async def _proxy(request: Request, url: str, client: httpx.AsyncClient) -> Respo
     body = await request.body()
     service = _service_label(url)
 
-    headers = {
-        k: v
-        for k, v in request.headers.items()
-        if k.lower() not in _EXCLUDED_PROXY_HEADERS
-    }
+    headers = {k: v for k, v in request.headers.items() if k.lower() not in _EXCLUDED_PROXY_HEADERS}
 
     t0 = time.perf_counter()
     try:
@@ -71,9 +72,7 @@ async def _proxy(request: Request, url: str, client: httpx.AsyncClient) -> Respo
             status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail="Downstream timeout"
         ) from exc
     except httpx.RequestError as exc:
-        downstream_requests_total.labels(
-            service=service, status=status.HTTP_502_BAD_GATEWAY
-        ).inc()
+        downstream_requests_total.labels(service=service, status=status.HTTP_502_BAD_GATEWAY).inc()
         downstream_request_duration_seconds.labels(service=service).observe(
             time.perf_counter() - t0
         )

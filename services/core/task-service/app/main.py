@@ -55,4 +55,3 @@ app.include_router(tasks.router)
 install_unhandled_exception_middleware(app)
 install_http_metrics_middleware(app)
 install_request_context_middleware(app)
-

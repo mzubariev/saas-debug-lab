@@ -2,7 +2,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-
     service_name: str = "webhook-receiver"
     kafka_bootstrap_servers: str
 

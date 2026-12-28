@@ -124,7 +124,7 @@ async def _send_with_retry(payload: dict[str, Any], url: str, retries: int, dela
                     url=url,
                     attempt=attempt,
                     max_retries=retries,
-                    error=str(exc)
+                    error=str(exc),
                 )
             if attempt < retries:
                 await asyncio.sleep(delay * (2**attempt))

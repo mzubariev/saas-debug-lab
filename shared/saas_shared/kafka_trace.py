@@ -5,6 +5,7 @@
 * **Consumers** use :func:`attach_kafka_message_trace` to ``extract`` W3C context from message
   headers when present, else fall back to the envelope ``trace_id``.
 """
+
 from __future__ import annotations
 
 import secrets

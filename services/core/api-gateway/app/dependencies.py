@@ -43,9 +43,11 @@ async def verify_token(
 
     # Attach the authenticated user to every Sentry event for this request.
     # This enriches error reports with "who was logged in when it broke".
-    sentry_sdk.set_user({
-        "username": payload.get("sub"),
-        "role":     payload.get("role"),
-    })
+    sentry_sdk.set_user(
+        {
+            "username": payload.get("sub"),
+            "role": payload.get("role"),
+        }
+    )
 
     return payload

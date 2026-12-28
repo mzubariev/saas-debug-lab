@@ -18,6 +18,7 @@ calls so Grafana can link metric dots to the matching Jaeger trace:
     exemplar = {"trace_id": tid} if tid else None
     my_histogram.labels(...).observe(value, exemplar)  # exemplar=None is a no-op
 """
+
 from opentelemetry import trace as _otel_trace
 from prometheus_client import Counter, Gauge, Histogram
 
@@ -29,6 +30,7 @@ def otel_trace_id() -> str | None:
     if ctx.is_valid:
         return format(ctx.trace_id, "032x")
     return None
+
 
 # ── HTTP ──────────────────────────────────────────────────────────────────────
 
@@ -216,7 +218,7 @@ def _cgroup_memory_limit_bytes() -> float:
     _UNLIMITED_V1 = 9_223_372_036_854_771_712  # 2^63 - 4096 — Linux "no limit" sentinel
     for path in (
         "/sys/fs/cgroup/memory/memory.limit_in_bytes",  # cgroups v1
-        "/sys/fs/cgroup/memory.max",                     # cgroups v2
+        "/sys/fs/cgroup/memory.max",  # cgroups v2
     ):
         try:
             raw = open(path).read().strip()  # noqa: WPS515
@@ -224,7 +226,7 @@ def _cgroup_memory_limit_bytes() -> float:
                 return 0  # v2 unlimited
             value = int(raw)
             return 0 if value >= _UNLIMITED_V1 else float(value)
-        except (FileNotFoundError, ValueError, PermissionError):
+        except FileNotFoundError, ValueError, PermissionError:
             continue
     return 0
 

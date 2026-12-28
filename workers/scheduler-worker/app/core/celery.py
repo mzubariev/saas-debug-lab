@@ -6,12 +6,11 @@ in-memory registry; only one process can bind ``METRICS_PORT``. We set
 are merged on scrape, and only the first child to acquire a file lock exports
 ``/metrics`` via ``MultiProcessCollector``.
 """
+
 import os
 
 # Must be set before *any* Counter / Histogram from saas_shared is imported.
-os.environ.setdefault(
-    "PROMETHEUS_MULTIPROC_DIR", "/tmp/prometheus_multiproc_scheduler"
-)
+os.environ.setdefault("PROMETHEUS_MULTIPROC_DIR", "/tmp/prometheus_multiproc_scheduler")
 os.makedirs(os.environ["PROMETHEUS_MULTIPROC_DIR"], exist_ok=True)
 
 import time
@@ -87,9 +86,7 @@ def _on_task_postrun(
 
     start = _task_start.__dict__.pop(task_id, None)
     if start is not None:
-        celery_task_duration_seconds.labels(task_name=name).observe(
-            time.perf_counter() - start
-        )
+        celery_task_duration_seconds.labels(task_name=name).observe(time.perf_counter() - start)
 
     # Update queue size using Redis list length (best-effort; never raises).
     try:
@@ -100,7 +97,6 @@ def _on_task_postrun(
         r.close()
     except Exception:
         pass
-
 
 
 celery_app.conf.update(

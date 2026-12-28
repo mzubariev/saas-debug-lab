@@ -5,6 +5,7 @@ FastAPI/httpx/redis/sqlalchemy instrumentors. Use the ``observability`` profile 
 and the Collector. An empty ``otlp_endpoint`` skips the exporter and still installs the
 client instrumentors.
 """
+
 from __future__ import annotations
 
 import structlog

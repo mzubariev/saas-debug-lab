@@ -2,7 +2,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-
     service_name: str = "notification-worker"
     kafka_bootstrap_servers: str
     log_level: str = "INFO"
@@ -14,7 +13,7 @@ class Settings(BaseSettings):
     # SMTP delivery settings. Host comes from SMTP_HOST (lab: Toxiproxy → MailHog).
     smtp_host: str
     smtp_port: int = 11025
-    smtp_use_tls: bool = False       # Implicit TLS from first byte (port 465)
+    smtp_use_tls: bool = False  # Implicit TLS from first byte (port 465)
     smtp_use_starttls: bool = False  # Upgrade plain connection to TLS (port 587)
     smtp_username: str = ""
     smtp_password: str = ""
