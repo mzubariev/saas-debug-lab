@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+settings = Settings.model_validate({})
 
 # Topics consumed — task lifecycle events produced by task-service.
 CONSUME_TOPICS: tuple[str, ...] = ("task_created", "task_updated")

@@ -157,6 +157,8 @@ async def consume() -> None:
         async for msg in consumer:
             t0 = time.perf_counter()
             try:
+                if msg.value is None:
+                    raise ValueError("empty kafka message value")
                 raw = json.loads(msg.value.decode("utf-8"))
                 kafka_messages_consumed_total.labels(topic=msg.topic).inc()
                 _event_type, event, envelope_trace_id = parse_envelope_message(raw)

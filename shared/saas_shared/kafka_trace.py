@@ -9,10 +9,15 @@
 from __future__ import annotations
 
 import secrets
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
+from contextvars import Token
+from typing import TYPE_CHECKING
 
 import structlog.contextvars
+
+if TYPE_CHECKING:
+    from opentelemetry.context import Context
 
 
 def normalize_kafka_trace_id(raw: str | None) -> str | None:
@@ -71,8 +76,10 @@ def _kafka_headers_to_carrier(headers: object | None) -> dict[str, str]:
     out: dict[str, str] = {}
     if not headers:
         return out
+    if not isinstance(headers, Iterable) or isinstance(headers, (str, bytes)):
+        return out
     for item in headers:
-        if not item or len(item) < 2:
+        if not isinstance(item, Sequence) or isinstance(item, (str, bytes)) or len(item) < 2:
             continue
         k, v = item[0], item[1]
         ks = k.decode("utf-8", errors="replace") if isinstance(k, bytes) else str(k)
@@ -85,7 +92,7 @@ def _carrier_has_w3c_trace(carrier: dict[str, str]) -> bool:
     return bool(carrier.get("traceparent"))
 
 
-def _otel_attach_remote_trace(trace_id_hex: str) -> object | None:
+def _otel_attach_remote_trace(trace_id_hex: str) -> Token[Context] | None:
     """Attach a remote trace as the current OTEL context; returns detach token or ``None``."""
     try:
         from opentelemetry import context as otel_context
@@ -106,7 +113,7 @@ def _otel_attach_remote_trace(trace_id_hex: str) -> object | None:
         trace_id=trace_id_int,
         span_id=span_id_int,
         is_remote=True,
-        trace_flags=TraceFlags.SAMPLED,
+        trace_flags=TraceFlags(TraceFlags.SAMPLED),
     )
     span = NonRecordingSpan(sc)
     ctx = trace.set_span_in_context(span, otel_context.get_current())
@@ -123,7 +130,7 @@ def attach_kafka_message_trace(
     from opentelemetry import trace
 
     normalized = normalize_kafka_trace_id(envelope_trace_id)
-    tokens: list[object] = []
+    tokens: list[Token[Context]] = []
     bound_trace_log = False
     try:
         carrier = _kafka_headers_to_carrier(kafka_headers)

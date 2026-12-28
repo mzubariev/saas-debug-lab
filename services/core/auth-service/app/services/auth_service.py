@@ -59,7 +59,7 @@ class AuthService:
         cached_user = await cache_get(self._redis, key)
         user: User | None = None
 
-        if cached_user is not None:
+        if isinstance(cached_user, dict):
             logger.debug("cache_hit", key=key)
             hashed_password = cached_user["hashed_password"]
             role = cached_user["role"]

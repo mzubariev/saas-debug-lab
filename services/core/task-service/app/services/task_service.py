@@ -40,7 +40,7 @@ class TaskService:
         self._redis = redis
         self._kafka = kafka
 
-    async def list_tasks(self) -> list[Task] | list:
+    async def list_tasks(self) -> list[Task] | list[object] | dict[str, object]:
         cached = await cache_get(self._redis, _LIST_KEY)
         if cached is not None:
             logger.info("cache_hit", key=_LIST_KEY, count=len(cached))
@@ -54,7 +54,7 @@ class TaskService:
 
         return tasks
 
-    async def get_task(self, task_id: uuid.UUID) -> Task | dict:
+    async def get_task(self, task_id: uuid.UUID) -> Task | dict[str, object] | list[object]:
         key = _task_key(task_id)
 
         cached = await cache_get(self._redis, key)

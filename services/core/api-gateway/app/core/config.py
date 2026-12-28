@@ -20,4 +20,4 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+settings = Settings.model_validate({})

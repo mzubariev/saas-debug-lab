@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 import sentry_sdk
 import structlog
 from sqlalchemy import text
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
 from ..core.config import settings
@@ -41,6 +42,8 @@ def cleanup() -> dict:
                 {"cutoff": cutoff},
             )
             db.commit()
+            if not isinstance(result, CursorResult):
+                raise TypeError("expected CursorResult from DELETE")
             deleted = result.rowcount
 
     except Exception as exc:

@@ -6,6 +6,12 @@ WEBHOOK_DLQ_TOPIC = "webhook_dlq"
 DEFAULT_DLQ_GROUP_ID = "scheduler-worker"
 
 
+def _deserialize_json(raw: bytes | None) -> object:
+    if raw is None:
+        raise ValueError("empty kafka message value")
+    return json.loads(raw.decode("utf-8"))
+
+
 def create_webhook_dlq_consumer(
     *,
     bootstrap_servers: str,
@@ -20,5 +26,5 @@ def create_webhook_dlq_consumer(
         auto_offset_reset="earliest",
         consumer_timeout_ms=consumer_timeout_ms,
         enable_auto_commit=True,
-        value_deserializer=lambda b: json.loads(b.decode("utf-8")),
+        value_deserializer=_deserialize_json,
     )
