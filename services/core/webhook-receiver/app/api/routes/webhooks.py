@@ -18,6 +18,4 @@ async def receive_inbound_webhook(payload: WebhookPayload, request: Request):
     Acknowledges the call and publishes the payload to Kafka for downstream consumers.
     Outbound delivery is handled exclusively by webhook-dispatcher consuming Kafka topics.
     """
-    return await webhook_service.receive_inbound(
-        request, event=payload.event, data=payload.data
-    )
+    return await webhook_service.receive_inbound(request, event=payload.event, data=payload.data)

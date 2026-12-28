@@ -24,7 +24,7 @@ async def receive_inbound(request: Request, *, event: str, data: dict) -> dict:
             "inbound_webhook_publish_failed",
             event_name=event,
             topic=settings.topic_webhook_inbound,
-            error=str(exc)
+            error=str(exc),
         )
         sentry_sdk.capture_exception(exc)
         raise

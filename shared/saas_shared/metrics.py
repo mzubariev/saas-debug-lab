@@ -11,6 +11,7 @@ format.  OpenMetrics is required for exemplar data to be included in the output 
 subsequently stored by Prometheus.  Plain Prometheus text format silently drops all
 exemplar annotations.
 """
+
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 from prometheus_client import REGISTRY

@@ -2,7 +2,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-
     service_name: str = "api-gateway"
     task_service_url: str
     auth_service_url: str
@@ -21,4 +20,5 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+# fields are loaded from env by BaseSettings
+settings = Settings()  # pyright: ignore[reportCallIssue]

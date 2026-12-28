@@ -39,7 +39,7 @@ def retry_failed_webhooks(self) -> dict:
     # target endpoint is a permanent rejection; retrying would not help.
     autoretry_for=(httpx.RequestError,),
     retry_backoff=True,
-    retry_backoff_max=300,      # cap back-off at 5 min; total window ~20 min across 5 retries
+    retry_backoff_max=300,  # cap back-off at 5 min; total window ~20 min across 5 retries
     max_retries=5,
     # Keep the message unacked until the task succeeds (or exhausts retries).
     # If the worker process crashes mid-execution the broker re-delivers the task.
@@ -57,7 +57,7 @@ def retry_single_webhook(
     per-message retries, back-off, and visible queue depth in Celery / Redis.
 
     Failure modes and their observability:
-    - httpx.RequestError  → auto-retried (up to 5×, exp back-off).
+    - httpx.RequestError  → auto-retried (up to 5x, exp back-off).
                             After max retries: task → FAILURE,
                             celery_tasks_total{status="failure"} increments.
     - httpx.HTTPStatusError → permanent failure (endpoint rejected the payload),

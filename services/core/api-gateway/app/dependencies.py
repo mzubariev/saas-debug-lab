@@ -34,18 +34,22 @@ async def verify_token(
             settings.jwt_secret,
             algorithms=["HS256"],
         )
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired")
+    except jwt.ExpiredSignatureError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired"
+        ) from exc
     except jwt.InvalidTokenError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid token: {exc}"
-        )
+        ) from exc
 
     # Attach the authenticated user to every Sentry event for this request.
     # This enriches error reports with "who was logged in when it broke".
-    sentry_sdk.set_user({
-        "username": payload.get("sub"),
-        "role":     payload.get("role"),
-    })
+    sentry_sdk.set_user(
+        {
+            "username": payload.get("sub"),
+            "role": payload.get("role"),
+        }
+    )
 
     return payload

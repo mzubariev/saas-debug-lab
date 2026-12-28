@@ -26,6 +26,8 @@
 - BUG-12: scheduler-worker `retry_single_webhook` treats any `httpx.HTTPStatusError` as final (`autoretry_for` is only `httpx.RequestError`). A 4xx and a 5xx are each one POST. `xfail(strict=True)` expects a 5xx to be retried like `httpx.RequestError` (`max_retries` 5).
 - BUG-13: task-service `POST /tasks` inserted `TaskCreate.title`. A NUL byte is invalid in a Postgres text column (`0x00`), asyncpg raised, and the route returned 500. A lone surrogate (`\ud800`) also returned 500: validation failed, then the 422 body could not be encoded.
   - Fixed. `TaskCreate.title` rejects a NUL byte and a lone surrogate with 422 before insert.
+- BUG-14: external-service-simulator `trigger_event` discarded the `asyncio.create_task` result. The event loop keeps only a weak reference, so the inbound POST could be garbage-collected before it ran. `POST /trigger-event` still returned 202.
+  - Fixed. The task is stored in `_background_tasks` until it finishes. The owner asked for this fix during S2 ruff cleanup.
 
 
 

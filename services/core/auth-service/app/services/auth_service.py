@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import sentry_sdk
@@ -8,11 +8,11 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.config import settings
+from ..infrastructure.cache.client import cache_get, cache_set
 from ..models.user import User
 from ..repositories.user_repository import UserRepository
 from ..schemas.auth import TokenResponse, UserInfo
 from ..security import verify_password
-from ..infrastructure.cache.client import cache_get, cache_set
 
 logger = structlog.get_logger()
 
@@ -34,7 +34,7 @@ class AuthService:
         self._redis = redis
 
     def _create_token(self, username: str, role: str) -> str:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=settings.token_expire_minutes)
+        expire = datetime.now(UTC) + timedelta(minutes=settings.token_expire_minutes)
         payload = {"sub": username, "role": role, "exp": expire}
         return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
@@ -44,10 +44,14 @@ class AuthService:
             return jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
         except jwt.ExpiredSignatureError as exc:
             logger.info("token_expired")
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired") from exc
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired"
+            ) from exc
         except jwt.InvalidTokenError as exc:
             logger.warning("token_invalid", error=str(exc))
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid token: {exc}") from exc
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid token: {exc}"
+            ) from exc
 
     async def login(self, username: str, password: str) -> TokenResponse:
         key = _user_key(username)
@@ -55,7 +59,7 @@ class AuthService:
         cached_user = await cache_get(self._redis, key)
         user: User | None = None
 
-        if cached_user is not None:
+        if isinstance(cached_user, dict):
             logger.debug("cache_hit", key=key)
             hashed_password = cached_user["hashed_password"]
             role = cached_user["role"]
@@ -70,7 +74,9 @@ class AuthService:
                     message=f"Login failed: unknown user '{username}'",
                     level="warning",
                 )
-                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
+                )
 
             hashed_password = user.hashed_password
             role = user.role
@@ -83,13 +89,19 @@ class AuthService:
                 message=f"Login failed: wrong password for '{username}'",
                 level="warning",
             )
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
+            )
 
         if user is not None:
             await cache_set(
                 self._redis,
                 key,
-                {"username": user.username, "hashed_password": user.hashed_password, "role": user.role},
+                {
+                    "username": user.username,
+                    "hashed_password": user.hashed_password,
+                    "role": user.role,
+                },
                 ttl=_USER_CACHE_TTL,
             )
 

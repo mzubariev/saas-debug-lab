@@ -2,7 +2,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-
     service_name: str = "webhook-receiver"
     kafka_bootstrap_servers: str
 
@@ -19,4 +18,5 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+# fields are loaded from env by BaseSettings
+settings = Settings()  # pyright: ignore[reportCallIssue]

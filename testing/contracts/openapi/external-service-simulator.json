@@ -211,7 +211,7 @@
     },
     "/trigger-event": {
       "post": {
-        "description": "Simulates an external system sending a webhook event inbound to webhook-receiver (via api-gateway or direct URL).\nRetries on failure with exponential backoff.",
+        "description": "Simulates an external system sending a webhook event inbound to webhook-receiver\n(via api-gateway or direct URL).\nRetries on failure with exponential backoff.",
         "operationId": "trigger_event_trigger_event_post",
         "parameters": [
           {

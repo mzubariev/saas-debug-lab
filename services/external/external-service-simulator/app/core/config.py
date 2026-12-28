@@ -14,4 +14,5 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 
-settings = Settings()
+# fields are loaded from env by BaseSettings
+settings = Settings()  # pyright: ignore[reportCallIssue]

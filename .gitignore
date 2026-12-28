@@ -37,6 +37,11 @@ node_modules/
 dist/
 build/
 *cache
+# Redis helpers live in app/infrastructure/cache; *cache would skip those packages.
+!**/infrastructure/cache/
+!**/infrastructure/cache/**
+**/infrastructure/cache/**/__pycache__/
+**/infrastructure/cache/**/*.pyc
 
 # Local notes
 docs/local/

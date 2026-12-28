@@ -3,22 +3,22 @@ import uuid
 
 import sentry_sdk
 import structlog
+from aiokafka import AIOKafkaProducer
 from fastapi import HTTPException
 from redis.asyncio import Redis
-from aiokafka import AIOKafkaProducer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from saas_shared.prometheus_metrics import task_processing_duration_seconds, tasks_total
 
-from ..models.task import Task, TaskStatus
-from ..schemas.task import TaskOut
-from ..repositories.task_repository import TaskRepository
-from ..infrastructure.cache.client import cache_get, cache_set, cache_delete
+from ..infrastructure.cache.client import cache_delete, cache_get, cache_set
 from ..infrastructure.messaging.producer import publish_event
+from ..models.task import Task, TaskStatus
+from ..repositories.task_repository import TaskRepository
+from ..schemas.task import TaskOut
 
 logger = structlog.get_logger()
 
-_CACHE_TTL_LIST = 60    # seconds
+_CACHE_TTL_LIST = 60  # seconds
 _CACHE_TTL_SINGLE = 120  # seconds
 _LIST_KEY = "tasks:list"
 
@@ -40,7 +40,7 @@ class TaskService:
         self._redis = redis
         self._kafka = kafka
 
-    async def list_tasks(self) -> list[Task] | list:
+    async def list_tasks(self) -> list[Task] | list[object] | dict[str, object]:
         cached = await cache_get(self._redis, _LIST_KEY)
         if cached is not None:
             logger.info("cache_hit", key=_LIST_KEY, count=len(cached))
@@ -54,7 +54,7 @@ class TaskService:
 
         return tasks
 
-    async def get_task(self, task_id: uuid.UUID) -> Task | dict:
+    async def get_task(self, task_id: uuid.UUID) -> Task | dict[str, object] | list[object]:
         key = _task_key(task_id)
 
         cached = await cache_get(self._redis, key)
@@ -113,7 +113,9 @@ class TaskService:
             )
             sentry_sdk.add_breadcrumb(
                 category="task_lifecycle",
-                message=f"Invalid transition: start() called on task in state '{task.status.value}'",
+                message=(
+                    f"Invalid transition: start() called on task in state '{task.status.value}'"
+                ),
                 level="warning",
                 data={"task_id": str(task_id), "current_status": task.status.value},
             )
@@ -133,9 +135,7 @@ class TaskService:
         await cache_delete(self._redis, _LIST_KEY, _task_key(task_id))
 
         tasks_total.labels(status="in_progress").inc()
-        task_processing_duration_seconds.labels(operation="start").observe(
-            time.perf_counter() - t0
-        )
+        task_processing_duration_seconds.labels(operation="start").observe(time.perf_counter() - t0)
         logger.info("task_started", task_id=str(task.id))
         return task
 
@@ -157,13 +157,17 @@ class TaskService:
             )
             sentry_sdk.add_breadcrumb(
                 category="task_lifecycle",
-                message=f"Invalid transition: complete() called on task in state '{task.status.value}'",
+                message=(
+                    f"Invalid transition: complete() called on task in state '{task.status.value}'"
+                ),
                 level="warning",
                 data={"task_id": str(task_id), "current_status": task.status.value},
             )
             raise HTTPException(
                 status_code=409,
-                detail=f"Cannot complete task in status '{task.status.value}'. Expected 'in_progress'.",
+                detail=(
+                    f"Cannot complete task in status '{task.status.value}'. Expected 'in_progress'."
+                ),
             )
 
         task.status = TaskStatus.completed

@@ -30,11 +30,12 @@ Exemplars:
 
 Scrapes of ``/metrics`` are excluded to avoid self-noise.
 """
+
 from __future__ import annotations
 
 import re
 import time
-from typing import Callable
+from collections.abc import Callable
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
@@ -45,6 +46,8 @@ from .prometheus_metrics import (
     http_requests_in_progress,
     http_requests_total,
     http_response_size_bytes,
+)
+from .prometheus_metrics import (
     otel_trace_id as _otel_trace_id,
 )
 
@@ -108,9 +111,13 @@ class PrometheusHttpMetricsMiddleware(BaseHTTPMiddleware):
                 status=status_label,
             ).inc()
             if exemplar:
-                http_request_duration_seconds.labels(method=request.method, path=path).observe(elapsed, exemplar)
+                http_request_duration_seconds.labels(method=request.method, path=path).observe(
+                    elapsed, exemplar
+                )
             else:
-                http_request_duration_seconds.labels(method=request.method, path=path).observe(elapsed)
+                http_request_duration_seconds.labels(method=request.method, path=path).observe(
+                    elapsed
+                )
             http_requests_in_progress.labels(path=path).dec()
 
 

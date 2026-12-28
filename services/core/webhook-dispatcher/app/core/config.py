@@ -2,7 +2,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-
     service_name: str = "webhook-dispatcher"
     kafka_bootstrap_servers: str
     consumer_group: str = "webhook-dispatcher"
@@ -25,7 +24,8 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+# fields are loaded from env by BaseSettings
+settings = Settings()  # pyright: ignore[reportCallIssue]
 
 # Topics consumed — task lifecycle events produced by task-service.
 CONSUME_TOPICS: tuple[str, ...] = ("task_created", "task_updated")

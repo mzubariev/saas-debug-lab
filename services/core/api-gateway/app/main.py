@@ -4,6 +4,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from saas_shared.health import router as health_router
 from saas_shared.logging import (
     install_request_context_middleware,
@@ -17,7 +18,6 @@ from saas_shared.telemetry import setup_telemetry
 
 from .api.routes import proxy
 from .core.config import settings
-
 
 setup_logging(service_name=settings.service_name, log_level=settings.log_level)
 
@@ -43,6 +43,7 @@ setup_sentry_fastapi(
     app=app,
 )
 
+
 # The frontend Vite dev server runs on port 5173 (a different origin from the
 # Nginx port 80 that the API lives behind).  CORS headers are required for the
 # browser to attach sentry-trace / baggage to cross-origin fetch() calls.
@@ -65,7 +66,7 @@ app.add_middleware(
     allow_origins=_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],           # must include sentry-trace and baggage
+    allow_headers=["*"],  # must include sentry-trace and baggage
     expose_headers=["*"],
 )
 

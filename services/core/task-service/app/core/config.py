@@ -3,7 +3,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-
     service_name: str
     postgres_host: str
     postgres_port: int = 5432
@@ -30,4 +29,5 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+# fields are loaded from env by BaseSettings
+settings = Settings()  # pyright: ignore[reportCallIssue]

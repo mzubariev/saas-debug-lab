@@ -20,8 +20,14 @@ class TaskCreate(BaseModel):
         if isinstance(value, str) and _FORBIDDEN.search(value):
             # Not ValueError: pydantic would echo the input into the 422 body.
             raise RequestValidationError(
-                [{"type": "value_error", "loc": ("body", "title"),
-                  "msg": "Title contains an unsupported character", "input": None}]
+                [
+                    {
+                        "type": "value_error",
+                        "loc": ("body", "title"),
+                        "msg": "Title contains an unsupported character",
+                        "input": None,
+                    }
+                ]
             )
         return value
 

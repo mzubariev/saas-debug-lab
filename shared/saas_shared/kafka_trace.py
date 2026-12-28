@@ -5,13 +5,19 @@
 * **Consumers** use :func:`attach_kafka_message_trace` to ``extract`` W3C context from message
   headers when present, else fall back to the envelope ``trace_id``.
 """
+
 from __future__ import annotations
 
 import secrets
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
-from typing import Iterator
+from contextvars import Token
+from typing import TYPE_CHECKING
 
 import structlog.contextvars
+
+if TYPE_CHECKING:
+    from opentelemetry.context import Context
 
 
 def normalize_kafka_trace_id(raw: str | None) -> str | None:
@@ -36,7 +42,7 @@ def current_trace_id_for_kafka_envelope() -> str | None:
         ctx = span.get_span_context() if span is not None else None
         if ctx is not None and getattr(ctx, "is_valid", False):
             return format(ctx.trace_id, "032x")
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: S110  # tracing is optional; missing OTEL must not fail publish
         pass
 
     try:
@@ -48,21 +54,21 @@ def current_trace_id_for_kafka_envelope() -> str | None:
         parts = tp.split("-")
         if len(parts) >= 2 and len(parts[1]) >= 16:
             return normalize_kafka_trace_id(parts[1])
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: S110  # tracing is optional; missing Sentry must not fail publish
         pass
 
     return None
 
 
 def otel_kafka_headers() -> list[tuple[str, bytes]]:
-    """W3C trace context for Kafka message headers (pairs OTEL Jaeger with envelope ``trace_id``)."""
+    """W3C trace context for Kafka message headers (pairs OTEL Jaeger with envelope trace_id)."""
     try:
         from opentelemetry.propagate import inject
 
         carrier: dict[str, str] = {}
         inject(carrier)
         return [(k, v.encode("utf-8")) for k, v in carrier.items()]
-    except Exception:  # noqa: BLE001
+    except Exception:
         return []
 
 
@@ -70,8 +76,10 @@ def _kafka_headers_to_carrier(headers: object | None) -> dict[str, str]:
     out: dict[str, str] = {}
     if not headers:
         return out
+    if not isinstance(headers, Iterable) or isinstance(headers, (str, bytes)):
+        return out
     for item in headers:
-        if not item or len(item) < 2:
+        if not isinstance(item, Sequence) or isinstance(item, (str, bytes)) or len(item) < 2:
             continue
         k, v = item[0], item[1]
         ks = k.decode("utf-8", errors="replace") if isinstance(k, bytes) else str(k)
@@ -84,7 +92,7 @@ def _carrier_has_w3c_trace(carrier: dict[str, str]) -> bool:
     return bool(carrier.get("traceparent"))
 
 
-def _otel_attach_remote_trace(trace_id_hex: str) -> object | None:
+def _otel_attach_remote_trace(trace_id_hex: str) -> Token[Context] | None:
     """Attach a remote trace as the current OTEL context; returns detach token or ``None``."""
     try:
         from opentelemetry import context as otel_context
@@ -105,7 +113,7 @@ def _otel_attach_remote_trace(trace_id_hex: str) -> object | None:
         trace_id=trace_id_int,
         span_id=span_id_int,
         is_remote=True,
-        trace_flags=TraceFlags.SAMPLED,
+        trace_flags=TraceFlags(TraceFlags.SAMPLED),
     )
     span = NonRecordingSpan(sc)
     ctx = trace.set_span_in_context(span, otel_context.get_current())
@@ -122,7 +130,7 @@ def attach_kafka_message_trace(
     from opentelemetry import trace
 
     normalized = normalize_kafka_trace_id(envelope_trace_id)
-    tokens: list[object] = []
+    tokens: list[Token[Context]] = []
     bound_trace_log = False
     try:
         carrier = _kafka_headers_to_carrier(kafka_headers)
@@ -139,7 +147,7 @@ def attach_kafka_message_trace(
                 if sc is not None and getattr(sc, "is_valid", False):
                     structlog.contextvars.bind_contextvars(trace_id=format(sc.trace_id, "032x"))
                     bound_trace_log = True
-            except Exception:  # noqa: BLE001
+            except Exception:
                 used_extract = False
 
         if not used_extract and normalized:
@@ -156,5 +164,5 @@ def attach_kafka_message_trace(
         for tok in reversed(tokens):
             try:
                 otel_context.detach(tok)
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: S110  # detach is best-effort during consumer cleanup
                 pass

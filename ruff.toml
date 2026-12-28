@@ -1,0 +1,21 @@
+# Production trees share the kit rule set. testing/ files keep testing/pyproject.toml
+# because that config is closer to them.
+extend = "testing/pyproject.toml"
+
+src = ["services", "workers", "shared"]
+
+[lint.isort]
+known-first-party = ["app", "saas_shared"]
+
+[lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Body",
+    "fastapi.Cookie",
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Header",
+    "fastapi.Path",
+    "fastapi.Query",
+    "fastapi.Security",
+]

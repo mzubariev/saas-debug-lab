@@ -27,4 +27,4 @@ def cleanup_old_tasks(self) -> dict:
     except Exception as exc:
         sentry_sdk.set_tag("task", "cleanup_old_tasks")
         sentry_sdk.set_extra("retry_attempt", self.request.retries)
-        raise self.retry(exc=exc)
+        raise self.retry(exc=exc) from exc

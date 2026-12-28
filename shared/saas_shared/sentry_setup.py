@@ -28,6 +28,7 @@ Each event includes an "observability" context block with direct links to:
   - Kibana: the pre-saved Discover view filtered to ``trace_id``
   - Grafana: Service Drilldown dashboard filtered to ``service.name``
 """
+
 from __future__ import annotations
 
 import os
@@ -58,6 +59,7 @@ _sentry_service_name: str = "unknown"
 # ---------------------------------------------------------------------------
 # Observability context builder
 # ---------------------------------------------------------------------------
+
 
 def _observability_context(trace_id: str) -> dict[str, str]:
     """Return a dict of deep-links to Jaeger / Kibana / Grafana for *trace_id*.
@@ -97,6 +99,7 @@ def _observability_context(trace_id: str) -> dict[str, str]:
 # Low-level helpers — read current span and write to either an event dict or
 # the live Sentry scope.
 # ---------------------------------------------------------------------------
+
 
 def _inject_otel_trace_id_tag(event: dict[str, Any]) -> None:
     """Attach current OTel trace id to a Sentry event ``tags`` dict (before_send hook)."""
@@ -172,6 +175,7 @@ def _sentry_init_kwargs() -> dict[str, Any]:
 # Bridge middleware (FastAPI services only)
 # ---------------------------------------------------------------------------
 
+
 def _install_otel_bridge(app: object) -> None:
     """Add a middleware that stamps the Sentry scope with trace IDs on every request.
 
@@ -202,6 +206,7 @@ def _install_otel_bridge(app: object) -> None:
 # ---------------------------------------------------------------------------
 # Public setup helpers
 # ---------------------------------------------------------------------------
+
 
 def setup_sentry_fastapi(
     *,
