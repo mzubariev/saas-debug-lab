@@ -59,7 +59,8 @@ include testing/testing.mk
 .PHONY: lint-prod check
 
 # Production lint uses the ruff and pyright installed in testing/.
+# --all-groups so a prior `uv sync --group <service>` cannot drop production imports.
 lint-prod:
-	cd testing && uv run ruff check ../services ../workers ../shared && uv run ruff format --check ../services ../workers ../shared && uv run pyright --project ../pyrightconfig.json ../services ../workers ../shared
+	cd testing && uv run --all-groups ruff check ../services ../workers ../shared && uv run --all-groups ruff format --check ../services ../workers ../shared && uv run --all-groups pyright --project ../pyrightconfig.json ../services ../workers ../shared
 
 check: t-check lint-prod

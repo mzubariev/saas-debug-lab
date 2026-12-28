@@ -32,4 +32,5 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings.model_validate({})
+# fields are loaded from env by BaseSettings
+settings = Settings()  # pyright: ignore[reportCallIssue]

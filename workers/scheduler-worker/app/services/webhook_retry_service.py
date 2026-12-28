@@ -8,7 +8,6 @@ from saas_shared.kafka_envelope import parse_envelope_message
 from saas_shared.kafka_messaging import kafka_consume_span
 from saas_shared.prometheus_metrics import dlq_processed_total, kafka_messages_consumed_total
 
-from ..core.celery import celery_app
 from ..core.config import settings
 from ..infrastructure.kafka.consumer import create_webhook_dlq_consumer
 
@@ -58,6 +57,11 @@ def process_dlq() -> dict:
             sentry_sdk.capture_exception(exc)
         return {"dispatched": 0, "error": str(exc)}
 
+    # Lazy import breaks the circular dependency:
+    #   webhook_tasks → webhook_retry_service (this module)
+    #   webhook_retry_service → webhook_tasks  ← only needed at call time
+    from app.tasks.webhook_tasks import retry_single_webhook
+
     dispatched = 0
 
     try:
@@ -86,13 +90,11 @@ def process_dlq() -> dict:
             ):
                 clean_payload = {k: v for k, v in payload.items() if k != "error"}
 
-                celery_app.send_task(
-                    "app.tasks.webhook_tasks.retry_single_webhook",
-                    kwargs={
-                        "payload": clean_payload,
-                        "event_type": _event_type,
-                        "task_id": payload.get("id"),
-                    },
+                # Celery task is typed as FunctionType
+                retry_single_webhook.delay(  # pyright: ignore[reportFunctionMemberAccess]
+                    payload=clean_payload,
+                    event_type=_event_type,
+                    task_id=payload.get("id"),
                 )
 
             dispatched += 1

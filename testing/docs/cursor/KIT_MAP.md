@@ -44,7 +44,7 @@ Root `conftest.py` marks a test from its directory: `unit`, `contract`, `compone
 
 ## Make targets
 
-Repo root, via `testing/testing.mk`. `TEST_PG_URL`, `TEST_REDIS_URL`, and `TEST_KAFKA_BOOTSTRAP` are exported, so these runs use `compose.deps.yml` unless the variables are unset. Component and contract need `uv sync --group <service>` first; a plain `uv sync` does not install that group.
+Repo root Makefile includes `testing/testing.mk`. `TEST_PG_URL`, `TEST_REDIS_URL`, and `TEST_KAFKA_BOOTSTRAP` are exported, so these runs use `compose.deps.yml` unless the variables are unset. Component and contract need `uv sync --group <service>` first; a plain `uv sync` does not install that group. `make lint-prod` and `make check` live in the root Makefile. `lint-prod` runs ruff and pyright on `services/`, `workers/`, and `shared/` with `uv run --all-groups`. `check` is `t-check` then `lint-prod`.
 
 - `make deps-up`, `deps-down`, `deps-clean`
 - `make t-unit`
@@ -52,6 +52,7 @@ Repo root, via `testing/testing.mk`. `TEST_PG_URL`, `TEST_REDIS_URL`, and `TEST_
 - `make t-contract` (`SERVICE` for `tests/contract/http`), `make contracts-update`
 - `make t-int`, `t-ui`, `t-smoke`, `t-synthetic`
 - `make t-lint`, `t-check`, `t-gate` (`LAYER=`; `SERVICE=` for component and contract)
+- `make lint-prod`, `make check`
 - `make stack-up`, `make stack-down` (`KEEP_STACK=1` keeps the stack after a pytest run)
 
 
