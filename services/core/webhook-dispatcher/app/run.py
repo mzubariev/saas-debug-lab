@@ -3,15 +3,15 @@ import asyncio
 import structlog
 from aiokafka import AIOKafkaConsumer
 from prometheus_client import start_http_server
+
+from saas_shared.logging import setup_logging
 from saas_shared.sentry_setup import setup_sentry_worker
 from saas_shared.telemetry import setup_worker_telemetry
 
 from .consumer import run_consumer_loop
 from .core.config import CONSUME_TOPICS, settings
-from saas_shared.logging import setup_logging
 from .infrastructure.http_client import create_http_client
 from .infrastructure.messaging.producer import close_producer, create_producer
-
 
 logger = structlog.get_logger()
 

@@ -15,7 +15,7 @@ from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExport
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.propagate import set_global_textmap
 from opentelemetry.propagators.composite import CompositePropagator
-from opentelemetry.sdk.resources import Resource, SERVICE_NAME
+from opentelemetry.sdk.resources import SERVICE_NAME, Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.sampling import ALWAYS_ON
@@ -53,7 +53,7 @@ def setup_tracer_provider(
             exporter = OTLPSpanExporter(endpoint=ep)
             provider.add_span_processor(BatchSpanProcessor(exporter))
             trace.set_tracer_provider(provider)
-        except Exception:  # noqa: BLE001
+        except Exception:
             _log.exception("otlp_exporter_init_failed", endpoint=ep)
 
     _instrument_client_libraries()
@@ -62,24 +62,22 @@ def setup_tracer_provider(
 def _instrument_client_libraries() -> None:
     """HTTPX / Redis auto-instrumentation (services only install what they use)."""
     try:
-        import httpx  # noqa: F401 — dependency of gateway, dispatcher, integration, …
-
+        import httpx  # noqa: F401  # skip instrumentation when httpx is absent
         from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 
         HTTPXClientInstrumentor().instrument(
             request_hook=_name_http_client_span,
             async_request_hook=_name_http_client_span_async,
         )
-    except Exception:  # noqa: BLE001
+    except Exception:
         _log.debug("otel_httpx_instrumentation_skipped", exc_info=True)
 
     try:
-        import redis  # noqa: F401
-
+        import redis  # noqa: F401  # skip instrumentation when redis is absent
         from opentelemetry.instrumentation.redis import RedisInstrumentor
 
         RedisInstrumentor().instrument()
-    except Exception:  # noqa: BLE001
+    except Exception:
         _log.debug("otel_redis_instrumentation_skipped", exc_info=True)
 
 
@@ -90,7 +88,7 @@ def instrument_sqlalchemy_async_engine(async_engine: object) -> None:
 
         sync_engine = getattr(async_engine, "sync_engine", async_engine)
         SQLAlchemyInstrumentor().instrument(engine=sync_engine)
-    except Exception:  # noqa: BLE001
+    except Exception:
         _log.exception("otel_sqlalchemy_instrumentation_failed")
 
 
@@ -100,7 +98,7 @@ def instrument_sqlalchemy_sync_engine(engine: object) -> None:
         from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 
         SQLAlchemyInstrumentor().instrument(engine=engine)
-    except Exception:  # noqa: BLE001
+    except Exception:
         _log.exception("otel_sqlalchemy_sync_instrumentation_failed")
 
 

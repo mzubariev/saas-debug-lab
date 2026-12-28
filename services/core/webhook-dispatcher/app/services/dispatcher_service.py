@@ -2,12 +2,13 @@ import asyncio
 import json
 import random
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 import structlog
 from aiokafka import AIOKafkaProducer
+
 from saas_shared.kafka_envelope import encode_envelope_bytes, parse_envelope_message
 from saas_shared.kafka_messaging import kafka_consume_span, kafka_publish_span
 from saas_shared.kafka_trace import current_trace_id_for_kafka_envelope, otel_kafka_headers
@@ -131,7 +132,7 @@ async def deliver(
                 )
                 if attempt < settings.max_retries:
                     backoff = settings.webhook_backoff_base * (2 ** (attempt - 1))
-                    jitter = random.uniform(0, backoff * 0.1)
+                    jitter = random.uniform(0, backoff * 0.1)  # noqa: S311  # retry jitter, not crypto
                     await asyncio.sleep(backoff + jitter)
 
             except httpx.RequestError as exc:
@@ -151,7 +152,7 @@ async def deliver(
                 )
                 if attempt < settings.max_retries:
                     backoff = settings.webhook_backoff_base * (2 ** (attempt - 1))
-                    jitter = random.uniform(0, backoff * 0.1)
+                    jitter = random.uniform(0, backoff * 0.1)  # noqa: S311  # retry jitter, not crypto
                     await asyncio.sleep(backoff + jitter)
     finally:
         webhook_in_progress.dec()
@@ -160,7 +161,7 @@ async def deliver(
         **payload,
         "error": last_error,
         "attempts": attempts_made,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
     }
     logger.error(
         "webhook_failed_permanently",

@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     kafka_bootstrap_servers: str
 
     # Webhook delivery target — used by retry_failed_webhooks.
-    # Should match webhook-dispatcher’s WEBHOOK_URL so retried events
+    # Should match webhook-dispatcher's WEBHOOK_URL so retried events
     # reach the same endpoint as the original delivery attempts.
     webhook_url: str
     webhook_timeout: int = 10

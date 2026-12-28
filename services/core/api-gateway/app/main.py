@@ -4,6 +4,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from saas_shared.health import router as health_router
 from saas_shared.logging import (
     install_request_context_middleware,
@@ -17,7 +18,6 @@ from saas_shared.telemetry import setup_telemetry
 
 from .api.routes import proxy
 from .core.config import settings
-
 
 setup_logging(service_name=settings.service_name, log_level=settings.log_level)
 

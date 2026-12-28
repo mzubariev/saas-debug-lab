@@ -17,6 +17,8 @@ logger = structlog.get_logger()
 # webhook-dispatcher.  Only successfully processed (HTTP 200) deliveries are
 # recorded so transient failures can be safely retried.
 _processed_keys: set[str] = set()
+# Keep trigger tasks alive until they finish; asyncio only holds a weak ref.
+_background_tasks: set[asyncio.Task[None]] = set()
 
 
 class InboundTrigger(BaseModel):
@@ -66,7 +68,7 @@ async def receive_webhook(
         requested_status=effective_status,
     )
 
-    if random.random() < effective_fail_rate:
+    if random.random() < effective_fail_rate:  # noqa: S311  # chaos fail_rate, not crypto
         logger.warning("outbound_webhook_simulated_failure", idempotency_key=idempotency_key)
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return {"status": "error", "reason": "simulated_failure"}
@@ -90,10 +92,11 @@ async def trigger_event(
     delay: float = Query(default=1.0, ge=0.0),
 ) -> dict[str, Any]:
     """
-    Simulates an external system sending a webhook event inbound to webhook-receiver (via api-gateway or direct URL).
+    Simulates an external system sending a webhook event inbound to webhook-receiver
+    (via api-gateway or direct URL).
     Retries on failure with exponential backoff.
     """
-    asyncio.create_task(
+    task = asyncio.create_task(
         _send_with_retry(
             body.model_dump(),
             settings.integration_service_webhook_url,
@@ -101,6 +104,8 @@ async def trigger_event(
             delay,
         )
     )
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
     logger.info("inbound_trigger_queued", event_name=body.event, retry=retry, delay=delay)
     return {"status": "triggered", "event": body.event}
 

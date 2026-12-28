@@ -1,5 +1,5 @@
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import sentry_sdk
 import structlog
@@ -32,9 +32,7 @@ def cleanup() -> dict:
         )
         return {"deleted": 0, "skipped": True}
 
-    cutoff = datetime.now(timezone.utc) - timedelta(
-        minutes=settings.cleanup_completed_tasks_minutes
-    )
+    cutoff = datetime.now(UTC) - timedelta(minutes=settings.cleanup_completed_tasks_minutes)
 
     try:
         with Session(get_sync_engine(settings.postgres_dsn)) as db:

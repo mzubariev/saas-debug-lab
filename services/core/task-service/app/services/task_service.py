@@ -3,18 +3,18 @@ import uuid
 
 import sentry_sdk
 import structlog
+from aiokafka import AIOKafkaProducer
 from fastapi import HTTPException
 from redis.asyncio import Redis
-from aiokafka import AIOKafkaProducer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from saas_shared.prometheus_metrics import task_processing_duration_seconds, tasks_total
 
-from ..models.task import Task, TaskStatus
-from ..schemas.task import TaskOut
-from ..repositories.task_repository import TaskRepository
-from ..infrastructure.cache.client import cache_get, cache_set, cache_delete
+from ..infrastructure.cache.client import cache_delete, cache_get, cache_set
 from ..infrastructure.messaging.producer import publish_event
+from ..models.task import Task, TaskStatus
+from ..repositories.task_repository import TaskRepository
+from ..schemas.task import TaskOut
 
 logger = structlog.get_logger()
 
@@ -113,7 +113,9 @@ class TaskService:
             )
             sentry_sdk.add_breadcrumb(
                 category="task_lifecycle",
-                message=f"Invalid transition: start() called on task in state '{task.status.value}'",
+                message=(
+                    f"Invalid transition: start() called on task in state '{task.status.value}'"
+                ),
                 level="warning",
                 data={"task_id": str(task_id), "current_status": task.status.value},
             )
@@ -155,13 +157,17 @@ class TaskService:
             )
             sentry_sdk.add_breadcrumb(
                 category="task_lifecycle",
-                message=f"Invalid transition: complete() called on task in state '{task.status.value}'",
+                message=(
+                    f"Invalid transition: complete() called on task in state '{task.status.value}'"
+                ),
                 level="warning",
                 data={"task_id": str(task_id), "current_status": task.status.value},
             )
             raise HTTPException(
                 status_code=409,
-                detail=f"Cannot complete task in status '{task.status.value}'. Expected 'in_progress'.",
+                detail=(
+                    f"Cannot complete task in status '{task.status.value}'. Expected 'in_progress'."
+                ),
             )
 
         task.status = TaskStatus.completed

@@ -19,6 +19,8 @@ calls so Grafana can link metric dots to the matching Jaeger trace:
     my_histogram.labels(...).observe(value, exemplar)  # exemplar=None is a no-op
 """
 
+import os
+
 from opentelemetry import trace as _otel_trace
 from prometheus_client import Counter, Gauge, Histogram
 
@@ -205,8 +207,6 @@ celery_active_tasks = Gauge(
 # Prometheus adds the ``job`` label automatically, so dashboard queries can
 # join on it:  process_resident_memory_bytes / container_memory_limit_bytes
 
-import os as _os
-
 
 def _cgroup_memory_limit_bytes() -> float:
     """Return the container memory limit in bytes, or 0 if unlimited / unknown.
@@ -221,7 +221,7 @@ def _cgroup_memory_limit_bytes() -> float:
         "/sys/fs/cgroup/memory.max",  # cgroups v2
     ):
         try:
-            raw = open(path).read().strip()  # noqa: WPS515
+            raw = open(path).read().strip()
             if raw == "max":
                 return 0  # v2 unlimited
             value = int(raw)
@@ -234,14 +234,17 @@ def _cgroup_memory_limit_bytes() -> float:
 machine_cpu_cores = Gauge(
     "machine_cpu_cores",
     "Number of logical CPU cores visible to this process (os.cpu_count()). "
-    "Used as the denominator for CPU saturation: rate(process_cpu_seconds_total) / machine_cpu_cores.",
+    "Used as the denominator for CPU saturation: "
+    "rate(process_cpu_seconds_total) / machine_cpu_cores.",
 )
-machine_cpu_cores.set(float(_os.cpu_count() or 1))
+machine_cpu_cores.set(float(os.cpu_count() or 1))
 
 container_memory_limit_bytes = Gauge(
     "container_memory_limit_bytes",
     "Container memory limit in bytes read from cgroups at startup. "
-    "0 means no limit is configured or the metric is not applicable (e.g. macOS dev environment). "
-    "Used as the denominator for memory saturation: process_resident_memory_bytes / container_memory_limit_bytes.",
+    "0 means no limit is configured or the metric is not applicable "
+    "(e.g. macOS dev environment). "
+    "Used as the denominator for memory saturation: "
+    "process_resident_memory_bytes / container_memory_limit_bytes.",
 )
 container_memory_limit_bytes.set(_cgroup_memory_limit_bytes())

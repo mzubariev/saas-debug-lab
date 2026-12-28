@@ -1,6 +1,7 @@
 import structlog
 from aiokafka import AIOKafkaProducer
 from fastapi import FastAPI
+
 from saas_shared.kafka_envelope import encode_envelope_bytes
 from saas_shared.kafka_messaging import kafka_publish_span
 from saas_shared.kafka_trace import current_trace_id_for_kafka_envelope, otel_kafka_headers

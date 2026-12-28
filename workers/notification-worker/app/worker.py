@@ -9,11 +9,10 @@ import sentry_sdk
 import structlog
 from aiokafka import AIOKafkaConsumer
 from prometheus_client import start_http_server
+
 from saas_shared.kafka_envelope import parse_envelope_message
 from saas_shared.kafka_messaging import kafka_consume_span, record_span_exception
-from saas_shared.sentry_setup import setup_sentry_worker
-from saas_shared.telemetry import setup_worker_telemetry
-
+from saas_shared.logging import setup_logging
 from saas_shared.prometheus_metrics import (
     email_send_duration_seconds,
     emails_total,
@@ -22,9 +21,10 @@ from saas_shared.prometheus_metrics import (
     kafka_processing_errors_total,
     otel_trace_id,
 )
+from saas_shared.sentry_setup import setup_sentry_worker
+from saas_shared.telemetry import setup_worker_telemetry
 
 from .config import settings
-from saas_shared.logging import setup_logging
 
 TOPIC = "task_created"
 GROUP_ID = "notification-worker"

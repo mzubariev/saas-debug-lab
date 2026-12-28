@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import sentry_sdk
@@ -8,11 +8,11 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.config import settings
+from ..infrastructure.cache.client import cache_get, cache_set
 from ..models.user import User
 from ..repositories.user_repository import UserRepository
 from ..schemas.auth import TokenResponse, UserInfo
 from ..security import verify_password
-from ..infrastructure.cache.client import cache_get, cache_set
 
 logger = structlog.get_logger()
 
@@ -34,7 +34,7 @@ class AuthService:
         self._redis = redis
 
     def _create_token(self, username: str, role: str) -> str:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=settings.token_expire_minutes)
+        expire = datetime.now(UTC) + timedelta(minutes=settings.token_expire_minutes)
         payload = {"sub": username, "role": role, "exp": expire}
         return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 

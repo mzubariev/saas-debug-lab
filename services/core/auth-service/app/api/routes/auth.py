@@ -35,7 +35,7 @@ async def login(
     service: AuthServiceDep,
     form: OAuth2PasswordRequestForm = Depends(login_form),
 ):
-    # Emits one JSON object on stdout: includes request_id (middleware), trace_id (OTEL), message=event.
+    # Emits one JSON object on stdout: request_id (middleware), trace_id (OTEL), message=event.
     logger.info(
         "auth_login_attempt",
         username=form.username,

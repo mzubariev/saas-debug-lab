@@ -9,8 +9,8 @@
 from __future__ import annotations
 
 import secrets
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 
 import structlog.contextvars
 
@@ -37,7 +37,7 @@ def current_trace_id_for_kafka_envelope() -> str | None:
         ctx = span.get_span_context() if span is not None else None
         if ctx is not None and getattr(ctx, "is_valid", False):
             return format(ctx.trace_id, "032x")
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: S110  # tracing is optional; missing OTEL must not fail publish
         pass
 
     try:
@@ -49,21 +49,21 @@ def current_trace_id_for_kafka_envelope() -> str | None:
         parts = tp.split("-")
         if len(parts) >= 2 and len(parts[1]) >= 16:
             return normalize_kafka_trace_id(parts[1])
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: S110  # tracing is optional; missing Sentry must not fail publish
         pass
 
     return None
 
 
 def otel_kafka_headers() -> list[tuple[str, bytes]]:
-    """W3C trace context for Kafka message headers (pairs OTEL Jaeger with envelope ``trace_id``)."""
+    """W3C trace context for Kafka message headers (pairs OTEL Jaeger with envelope trace_id)."""
     try:
         from opentelemetry.propagate import inject
 
         carrier: dict[str, str] = {}
         inject(carrier)
         return [(k, v.encode("utf-8")) for k, v in carrier.items()]
-    except Exception:  # noqa: BLE001
+    except Exception:
         return []
 
 
@@ -140,7 +140,7 @@ def attach_kafka_message_trace(
                 if sc is not None and getattr(sc, "is_valid", False):
                     structlog.contextvars.bind_contextvars(trace_id=format(sc.trace_id, "032x"))
                     bound_trace_log = True
-            except Exception:  # noqa: BLE001
+            except Exception:
                 used_extract = False
 
         if not used_extract and normalized:
@@ -157,5 +157,5 @@ def attach_kafka_message_trace(
         for tok in reversed(tokens):
             try:
                 otel_context.detach(tok)
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: S110  # detach is best-effort during consumer cleanup
                 pass

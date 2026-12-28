@@ -10,21 +10,34 @@ are merged on scrape, and only the first child to acquire a file lock exports
 import os
 
 # Must be set before *any* Counter / Histogram from saas_shared is imported.
-os.environ.setdefault("PROMETHEUS_MULTIPROC_DIR", "/tmp/prometheus_multiproc_scheduler")
+os.environ.setdefault(
+    "PROMETHEUS_MULTIPROC_DIR",
+    "/tmp/prometheus_multiproc_scheduler",  # noqa: S108  # lab multiproc dir; compose uses the same path
+)
 os.makedirs(os.environ["PROMETHEUS_MULTIPROC_DIR"], exist_ok=True)
 
-import time
-from threading import local
+# Imports stay below PROMETHEUS_MULTIPROC_DIR: saas_shared metrics register at import.
+import time  # noqa: E402
+from threading import local  # noqa: E402
 
-from celery import Celery
-from celery.signals import task_postrun, task_prerun, worker_process_init, worker_process_shutdown
-from opentelemetry.instrumentation.celery import CeleryInstrumentor
-from prometheus_client import start_http_server
-from saas_shared.logging import setup_logging
-from saas_shared.sentry_setup import setup_sentry_celery
-from saas_shared.telemetry import instrument_sqlalchemy_sync_engine, setup_worker_telemetry
+from celery import Celery  # noqa: E402
+from celery.signals import (  # noqa: E402
+    task_postrun,
+    task_prerun,
+    worker_process_init,
+    worker_process_shutdown,
+)
+from opentelemetry.instrumentation.celery import CeleryInstrumentor  # noqa: E402
+from prometheus_client import start_http_server  # noqa: E402
 
-from .config import settings
+from saas_shared.logging import setup_logging  # noqa: E402
+from saas_shared.sentry_setup import setup_sentry_celery  # noqa: E402
+from saas_shared.telemetry import (  # noqa: E402
+    instrument_sqlalchemy_sync_engine,
+    setup_worker_telemetry,
+)
+
+from .config import settings  # noqa: E402
 
 setup_logging(service_name=settings.service_name, log_level=settings.log_level)
 # Sentry at import so Beat and the main process capture startup errors.
@@ -95,7 +108,7 @@ def _on_task_postrun(
         r = SyncRedis.from_url(settings.celery_broker_url, socket_timeout=1)
         celery_queue_size.set(r.llen("celery"))
         r.close()
-    except Exception:
+    except Exception:  # noqa: S110  # queue size is best-effort; never fail the task
         pass
 
 
@@ -140,8 +153,7 @@ def _start_prometheus_http_if_leader() -> None:
         lock_f.close()
         return
 
-    from prometheus_client import CollectorRegistry, multiprocess
-    from prometheus_client import exposition
+    from prometheus_client import CollectorRegistry, exposition, multiprocess
 
     registry = CollectorRegistry()
     multiprocess.MultiProcessCollector(registry)

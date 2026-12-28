@@ -3,9 +3,9 @@ import time
 import sentry_sdk
 import structlog
 from kafka.errors import KafkaTimeoutError
+
 from saas_shared.kafka_envelope import parse_envelope_message
 from saas_shared.kafka_messaging import kafka_consume_span
-
 from saas_shared.prometheus_metrics import dlq_processed_total, kafka_messages_consumed_total
 
 from ..core.config import settings
@@ -60,7 +60,7 @@ def process_dlq() -> dict:
     # Lazy import breaks the circular dependency:
     #   webhook_tasks → webhook_retry_service (this module)
     #   webhook_retry_service → webhook_tasks  ← only needed at call time
-    from app.tasks.webhook_tasks import retry_single_webhook  # noqa: PLC0415
+    from app.tasks.webhook_tasks import retry_single_webhook
 
     dispatched = 0
 

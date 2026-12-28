@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI
+
 from saas_shared.health import router as health_router
 from saas_shared.logging import (
     install_request_context_middleware,
@@ -16,7 +17,6 @@ from saas_shared.telemetry import setup_telemetry
 from .api.routes import webhooks
 from .core.config import settings
 from .infrastructure.messaging.producer import start_kafka_producer, stop_kafka_producer
-
 
 setup_logging(service_name=settings.service_name, log_level=settings.log_level)
 

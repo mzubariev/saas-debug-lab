@@ -44,8 +44,9 @@ import os
 import socket
 import sys
 import uuid
-from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Callable
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from structlog.typing import EventDict
@@ -87,7 +88,10 @@ def reset_log_traceparent(token: contextvars.Token | None) -> None:
 
 
 def _parse_trace_id_from_traceparent(value: str) -> str | None:
-    """Parse trace id from W3C ``traceparent`` (``00`` version): ``00-<trace_id>-<parent_id>-<flags>``."""
+    """Parse trace id from W3C ``traceparent`` (``00`` version).
+
+    Format: ``00-<trace_id>-<parent_id>-<flags>``.
+    """
     parts = value.strip().split("-")
     if len(parts) != 4 or parts[0] != "00":
         return None
@@ -144,7 +148,7 @@ def _add_trace_id(_logger: Any, _method: str, event_dict: EventDict) -> EventDic
             event_dict["span_id"] = format(ctx.span_id, "016x")
             event_dict.pop("traceparent", None)
             return event_dict
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         event_dict["logging_error"] = str(e)
 
     tp = _traceparent_ctx.get() or event_dict.pop("traceparent", None)
@@ -158,7 +162,7 @@ def _add_trace_id(_logger: Any, _method: str, event_dict: EventDict) -> EventDic
 
 def _utc_iso_timestamp(_logger: Any, _method: str, event_dict: EventDict) -> EventDict:
     """Single ECS-compatible timestamp (millisecond precision matches Fluent Bit %L parser)."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     # Use 3-digit milliseconds: Fluent Bit's structlog_json parser uses %L which expects ms.
     # Six-digit microseconds cause the time-key parse to fail (timestamp falls back to
     # ingest time), and on strict parsers the whole record can be skipped.
@@ -268,10 +272,14 @@ def setup_logging(*, service_name: str, log_level: str = "INFO") -> None:
 
 
 def install_request_context_middleware(app: FastAPI) -> None:
-    """Bind ``request_id`` for each HTTP request (``X-Request-ID`` / ``X-Correlation-ID`` or generated).
+    """Bind ``request_id`` for each HTTP request.
 
-    Starlette is imported lazily so workers without FastAPI do not need it on ``import saas_shared.logging``.
-    Call **after** ``install_http_metrics_middleware`` so this layer is outermost: ``request_id`` is
+    Uses ``X-Request-ID`` / ``X-Correlation-ID``, or a generated id.
+
+    Starlette is imported lazily so workers without FastAPI do not need it on
+    ``import saas_shared.logging``.
+    Call **after** ``install_http_metrics_middleware`` so this layer is outermost:
+    ``request_id`` is
     bound before Prometheus timing and all inner middleware/handlers.
     """
     from starlette.middleware.base import BaseHTTPMiddleware
@@ -361,7 +369,7 @@ def install_unhandled_exception_middleware(app: FastAPI) -> None:
                 exc_info=exc,
                 **extra,
             )
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: S110  # last-resort handler must not raise
             pass
 
         # ── 3. Guaranteed fallback: write JSON directly to stdout ─────────────
@@ -370,7 +378,7 @@ def install_unhandled_exception_middleware(app: FastAPI) -> None:
         # It is always emitted — even if structlog fails or its processors swallow
         # the event — ensuring the error always reaches Kibana with trace_id.
         try:
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             ts = now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
             raw_tb = "".join(_tb.format_exception(type(exc), exc, exc.__traceback__))
             truncated = len(raw_tb) > _MAX_EXCEPTION_CHARS
@@ -392,7 +400,7 @@ def install_unhandled_exception_middleware(app: FastAPI) -> None:
             record.update(extra)
             sys.stdout.write(json.dumps(record) + "\n")
             sys.stdout.flush()
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: S110  # stdout fallback must not raise
             pass
 
         # ── 4. Sentry (optional) ─────────────────────────────────────────────
@@ -400,7 +408,7 @@ def install_unhandled_exception_middleware(app: FastAPI) -> None:
             import sentry_sdk  # optional dependency
 
             sentry_sdk.capture_exception(exc)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: S110  # Sentry is optional in the last-resort handler
             pass
 
         return JSONResponse(

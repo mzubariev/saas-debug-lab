@@ -1,8 +1,7 @@
-from typing import Optional
-
 import sentry_sdk
 from aiokafka import AIOKafkaProducer
 from fastapi import FastAPI
+
 from saas_shared.kafka_envelope import encode_envelope_bytes
 from saas_shared.kafka_messaging import kafka_publish_span
 from saas_shared.kafka_trace import current_trace_id_for_kafka_envelope, otel_kafka_headers
@@ -34,8 +33,8 @@ def _sentry_kafka_headers() -> list[tuple[str, bytes]]:
     """
     headers: list[tuple[str, bytes]] = []
 
-    traceparent: Optional[str] = sentry_sdk.get_traceparent()
-    baggage: Optional[str] = sentry_sdk.get_baggage()
+    traceparent: str | None = sentry_sdk.get_traceparent()
+    baggage: str | None = sentry_sdk.get_baggage()
 
     if traceparent:
         headers.append(("sentry-trace", traceparent.encode("utf-8")))

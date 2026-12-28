@@ -57,7 +57,7 @@ def retry_single_webhook(
     per-message retries, back-off, and visible queue depth in Celery / Redis.
 
     Failure modes and their observability:
-    - httpx.RequestError  → auto-retried (up to 5×, exp back-off).
+    - httpx.RequestError  → auto-retried (up to 5x, exp back-off).
                             After max retries: task → FAILURE,
                             celery_tasks_total{status="failure"} increments.
     - httpx.HTTPStatusError → permanent failure (endpoint rejected the payload),

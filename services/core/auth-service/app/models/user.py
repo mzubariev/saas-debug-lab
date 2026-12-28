@@ -3,4 +3,4 @@
 from saas_shared.models import User
 from saas_shared.models.base import Base
 
-__all__ = ["User", "Base"]
+__all__ = ["Base", "User"]

@@ -2,6 +2,7 @@ import time
 
 import httpx
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
+
 from saas_shared.prometheus_metrics import (
     kafka_processing_duration_seconds,
     otel_trace_id,

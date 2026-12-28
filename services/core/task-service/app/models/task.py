@@ -3,4 +3,4 @@
 from saas_shared.models import Task, TaskStatus
 from saas_shared.models.base import Base
 
-__all__ = ["Task", "TaskStatus", "Base"]
+__all__ = ["Base", "Task", "TaskStatus"]

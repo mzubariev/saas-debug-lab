@@ -1,14 +1,14 @@
 from fastapi import FastAPI
+
+from saas_shared.health import router as health_router
 from saas_shared.logging import (
     install_request_context_middleware,
     install_unhandled_exception_middleware,
+    setup_logging,
 )
 from saas_shared.metrics import router as metrics_router
 from saas_shared.prometheus_http import install_http_metrics_middleware
 from saas_shared.sentry_setup import setup_sentry_fastapi
-
-from saas_shared.health import router as health_router
-from saas_shared.logging import setup_logging
 from saas_shared.telemetry import setup_telemetry
 
 from .api.routes import routes

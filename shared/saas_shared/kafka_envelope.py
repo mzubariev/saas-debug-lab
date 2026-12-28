@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 ENVELOPE_VERSION = "v1"
@@ -35,7 +35,7 @@ def build_envelope(
         "event_type": event_type,
         "version": ENVELOPE_VERSION,
         "trace_id": trace_id or uuid.uuid4().hex,
-        "timestamp": timestamp or datetime.now(timezone.utc).isoformat(),
+        "timestamp": timestamp or datetime.now(UTC).isoformat(),
         "payload": payload,
     }
 

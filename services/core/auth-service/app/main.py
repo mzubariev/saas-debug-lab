@@ -3,6 +3,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 
 import structlog
 from fastapi import FastAPI
+
 from saas_shared.health import router as health_router
 from saas_shared.logging import (
     install_request_context_middleware,
@@ -18,7 +19,6 @@ from .api.routes import auth
 from .core.config import settings
 from .infrastructure.cache.client import start_redis, stop_redis
 from .infrastructure.db.session import engine
-
 
 setup_logging(service_name=settings.service_name, log_level=settings.log_level)
 
