@@ -2,6 +2,7 @@
   "venvPath": "testing",
   "venv": ".venv",
   "extraPaths": ["shared", "testing/src"],
+  "exclude": ["shared/build"],
   "executionEnvironments": [
     {
       "root": "services/core/api-gateway",

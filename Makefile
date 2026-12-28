@@ -55,3 +55,11 @@ chaos-random:
 
 # Test kit targets live in testing/testing.mk.
 include testing/testing.mk
+
+.PHONY: lint-prod check
+
+# Production lint uses the ruff and pyright installed in testing/.
+lint-prod:
+	cd testing && uv run ruff check ../services ../workers ../shared && uv run ruff format --check ../services ../workers ../shared && uv run pyright --project ../pyrightconfig.json ../services ../workers ../shared
+
+check: t-check lint-prod
